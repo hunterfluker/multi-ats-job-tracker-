@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multi-ATS Remote Job Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f8fafc;
+    --surface:#ffffff;
+    --surface-subtle:#f1f5f9;
+    --text:#0f172a;
+    --muted:#64748b;
+    --border:#e2e8f0;
+    --border-strong:#cbd5e1;
+    --accent:#2563eb;
+    --accent-hover:#1d4ed8;
+    --accent-soft:#eff6ff;
+    --accent-border:#bfdbfe;
+    --success-bg:#ecfdf5;
+    --success-text:#065f46;
+    --success-border:#a7f3d0;
+    --warn-bg:#fffbeb;
+    --warn-text:#92400e;
+    --warn-border:#fde68a;
+    --danger-bg:#fef2f2;
+    --danger-text:#991b1b;
+    --danger-border:#fecaca;
+    --shadow-sm:0 1px 2px rgba(15,23,42,0.05);
+    --shadow-md:0 4px 12px rgba(15,23,42,0.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:14px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 72px}
+
+  header{
+    background:var(--surface);
+    padding:28px 32px;
+    border-radius:14px 14px 0 0;
+    border:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+  }
+  .header-content{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap}
+  h1{font-size:24px;font-weight:700;color:var(--text);letter-spacing:-0.02em;line-height:1.2}
+  .subtitle{
+    font-size:13.5px;color:var(--muted);max-width:560px;margin-top:6px;
+  }
+  .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+  button{
+    background:var(--surface);border:1px solid var(--border-strong);color:var(--text);
+    padding:8px 14px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;
+    border-radius:8px;box-shadow:var(--shadow-sm);transition:all .15s ease;
+  }
+  button:hover{background:var(--surface-subtle);border-color:#94a3b8}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#ffffff}
+  button.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+  button.danger{background:var(--surface);color:var(--danger-text);border-color:var(--danger-border)}
+  button.danger:hover{background:var(--danger-bg);border-color:#fca5a5}
+
+  .stats{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;
+    padding:20px 32px;background:var(--surface);border:1px solid var(--border);
+    border-top:none;border-radius:0 0 14px 14px;box-shadow:var(--shadow-sm);
+  }
+  .stat{
+    background:var(--bg);border:1px solid var(--border);border-radius:10px;
+    padding:16px 18px;
+  }
+  .stat-label{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);margin-bottom:6px}
+  .stat-value{font-size:28px;font-weight:700;line-height:1.1;color:var(--text);letter-spacing:-0.02em}
+  .stat-value.small{font-size:15px;font-weight:600;padding-top:6px}
+
+  .storage-line{
+    font-size:12px;color:var(--muted);font-weight:500;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  .storage-bar-small{
+    display:inline-block;width:64px;height:6px;
+    background:var(--border);border-radius:999px;
+    overflow:hidden;vertical-align:middle;
+  }
+  .storage-bar-small-fill{
+    height:100%;background:var(--accent);transition:width 0.3s ease;
+  }
+  .storage-warning-text{color:var(--danger-text);font-weight:600}
+
+  .controls{
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+    margin-bottom:18px;box-shadow:var(--shadow-sm);
+  }
+  .tabs{display:inline-flex;background:var(--surface-subtle);padding:3px;border-radius:8px;border:1px solid var(--border)}
+  .tab{
+    padding:6px 14px;font:inherit;font-size:13px;font-weight:500;
+    border:none;background:transparent;color:var(--muted);cursor:pointer;
+    border-radius:6px;box-shadow:none;
+  }
+  .tab:hover{color:var(--text);background:rgba(255,255,255,0.6)}
+  .tab.active{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow-sm)}
+
+  input,select{
+    border:1px solid var(--border-strong);padding:8px 12px;font:inherit;font-size:13px;
+    background:var(--surface);color:var(--text);border-radius:8px;outline:none;
+    transition:border-color .15s,box-shadow .15s;
+  }
+  input{min-width:260px;flex:1}
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,0.12)}
+
+  .source-strip{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+  .source{
+    font-size:12px;font-weight:500;padding:5px 11px;border:1px solid var(--border);
+    border-radius:999px;background:var(--surface);color:var(--text);
+    transition:all .15s ease;
+  }
+  .source.editable{cursor:pointer}
+  .source.editable::after{content:" ✎";font-size:10px;opacity:0.65}
+  .source.editable:hover{border-color:var(--accent);color:var(--accent)}
+  .source.ok{background:var(--success-bg);color:var(--success-text);border-color:var(--success-border)}
+  .source.err{background:var(--danger-bg);color:var(--danger-text);border-color:var(--danger-border)}
+  .source.warning{background:var(--warn-bg);color:var(--warn-text);border-color:var(--warn-border)}
+  .source.running{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-border)}
+  .source.unhealthy{background:var(--danger-bg);color:var(--danger-text);border-color:#f87171}
+  .source.stale{background:var(--warn-bg);color:var(--warn-text);border-color:#fbbf24}
+  .source.unhealthy::after{content:" ⚠";font-size:11px;margin-left:3px}
+  .source.stale::after{content:" ⏱";font-size:11px;margin-left:3px}
+
+  .alerts{display:grid;gap:10px;margin-bottom:20px}
+  .alert{padding:12px 16px;border:1px solid var(--border);border-radius:10px;font-size:13px;font-weight:500}
+  .alert.warning{background:var(--warn-bg);color:var(--warn-text);border-color:var(--warn-border)}
+  .alert.error{background:var(--danger-bg);color:var(--danger-text);border-color:var(--danger-border)}
+
+  .section-head{display:flex;justify-content:space-between;align-items:center;margin:24px 0 14px}
+  .section-head h2{font-size:17px;font-weight:600;color:var(--text);letter-spacing:-0.01em}
+  .count{font-size:12.5px;font-weight:500;color:var(--muted);background:var(--surface);padding:4px 10px;border:1px solid var(--border);border-radius:999px}
+
+  .list{display:grid;gap:12px}
+  .card{
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:20px 22px;box-shadow:var(--shadow-sm);transition:border-color .15s,box-shadow .15s;
+  }
+  .card:hover{border-color:var(--border-strong);box-shadow:var(--shadow-md)}
+  .card-top{display:flex;justify-content:space-between;gap:20px}
+  .company{
+    font-size:12px;font-weight:600;color:var(--accent);
+    display:inline-flex;align-items:center;gap:8px;margin-bottom:6px;
+  }
+  .company-badge{
+    font-size:11px;font-weight:500;padding:2px 8px;background:var(--surface-subtle);
+    color:var(--muted);border:1px solid var(--border);border-radius:999px;
+  }
+  .title{font-size:16px;font-weight:600;line-height:1.35;color:var(--text);margin-bottom:10px}
+  .meta{display:flex;gap:8px;flex-wrap:wrap}
+  .meta span{font-size:12px;font-weight:500;color:var(--muted);padding:3px 9px;background:var(--bg);border:1px solid var(--border);border-radius:6px}
+  .time{font-size:12px;color:var(--muted);text-align:right;line-height:1.5;white-space:nowrap}
+  .time strong{color:var(--text);display:block;font-size:12px;font-weight:600}
+  .new{
+    display:inline-block;background:var(--accent-soft);color:var(--accent);
+    padding:2px 8px;font-size:11px;font-weight:600;border:1px solid var(--accent-border);
+    border-radius:999px;margin-left:8px;vertical-align:middle;
+  }
+  .card-link{margin-top:14px;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .card-link a{
+    font-size:13px;font-weight:500;color:var(--accent);text-decoration:none;
+    display:inline-flex;align-items:center;gap:4px;
+  }
+  .card-link a:hover{text-decoration:underline;color:var(--accent-hover)}
+
+  .job-notes{
+    margin-top:12px;padding:12px 14px;
+    background:var(--bg);border:1px solid var(--border);
+    border-radius:8px;font-size:13px;line-height:1.5;
+  }
+  .job-notes-label{
+    font-size:11px;font-weight:600;text-transform:uppercase;
+    letter-spacing:0.05em;color:var(--muted);margin-bottom:4px;
+  }
+  .job-notes-text{white-space:pre-wrap;word-wrap:break-word;margin-bottom:8px;color:var(--text)}
+  .edit-notes-btn{
+    background:var(--surface);border:1px solid var(--border-strong);color:var(--muted);
+    border-radius:6px;padding:4px 10px;font-size:12px;font-weight:500;cursor:pointer;box-shadow:none;
+  }
+  .edit-notes-btn:hover{color:var(--text);background:var(--surface-subtle)}
+  .remove-notes-btn{
+    background:var(--surface);border:1px solid var(--danger-border);color:var(--danger-text);
+    border-radius:6px;padding:4px 10px;font-size:12px;font-weight:500;cursor:pointer;box-shadow:none;
+  }
+  .remove-notes-btn:hover{background:var(--danger-bg)}
+  .delisted-badge{
+    display:inline-block;background:var(--danger-bg);color:var(--danger-text);
+    border:1px solid var(--danger-border);border-radius:999px;
+    padding:1px 8px;font-size:10.5px;font-weight:600;
+  }
+  .delisted{opacity:.7}
+  .delisted:hover{opacity:.95}
+  .empty{
+    background:var(--surface);border:1px dashed var(--border-strong);border-radius:12px;
+    padding:48px 24px;text-align:center;font-size:14px;font-weight:500;color:var(--muted);
+  }
+
+  .footer-note{
+    margin-top:32px;padding:18px 22px;background:var(--surface);
+    border:1px solid var(--border);border-radius:12px;font-size:12.5px;line-height:1.65;
+    color:var(--muted);
+  }
+  .footer-note a{color:var(--accent);font-weight:500;text-decoration:none}
+  .footer-note a:hover{text-decoration:underline}
+
+  .hidden{display:none}
+  .pagination{display:flex;justify-content:center;gap:10px;margin-top:20px;flex-wrap:wrap;align-items:center}
+  .pagination button{padding:6px 14px;font-size:13px}
+  .pagination .page-info{font-size:13px;font-weight:500;color:var(--muted);padding:6px 12px}
+
+  .undo-banner{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:var(--text);color:#ffffff;padding:12px 18px;border-radius:10px;
+    font-size:13px;font-weight:500;display:flex;gap:14px;align-items:center;
+    box-shadow:0 10px 25px rgba(15,23,42,0.2);z-index:100;
+  }
+  .undo-banner button{background:var(--accent);border-color:var(--accent);color:#ffffff;padding:5px 12px;font-size:12px}
+
+  .skeleton{
+    background:linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%);
+    background-size:200% 100%;animation:shimmer 1.4s infinite;
+    border-radius:12px;height:112px;border:1px solid var(--border);
+  }
+  @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+  .toast{
+    position:fixed;top:24px;right:24px;background:var(--text);color:#ffffff;
+    padding:12px 16px;border-radius:10px;font-size:13px;font-weight:500;z-index:100;
+    box-shadow:0 8px 20px rgba(15,23,42,0.18);
+  }
+  .toast.error{background:#b91c1c}
+
+  .modal{
+    position:fixed;top:0;left:0;right:0;bottom:0;
+    background:rgba(15,23,42,0.45);backdrop-filter:blur(2px);
+    display:flex;align-items:center;justify-content:center;z-index:1000;
+  }
+  .modal.hidden{display:none}
+  .modal-content{
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:14px;box-shadow:0 20px 40px rgba(15,23,42,0.18);
+    max-width:480px;width:92%;max-height:90vh;overflow-y:auto;
+  }
+  .modal-header{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:18px 22px;border-bottom:1px solid var(--border);
+  }
+  .modal-header h2{font-size:16px;font-weight:600;color:var(--text)}
+  .modal-close{
+    background:none;border:none;font-size:22px;cursor:pointer;
+    color:var(--muted);line-height:1;padding:4px 8px;box-shadow:none;
+  }
+  .modal-close:hover{color:var(--text);background:var(--surface-subtle)}
+  .modal-body{padding:20px 22px}
+  .modal-footer{
+    padding:14px 22px;border-top:1px solid var(--border);
+    display:flex;gap:10px;justify-content:flex-end;background:var(--bg);
+    border-radius:0 0 14px 14px;
+  }
+  .modal-help{
+    font-size:13px;color:var(--muted);margin-bottom:16px;
+    background:var(--bg);padding:10px 12px;border-radius:8px;
+    border:1px solid var(--border);
+  }
+  .form-group{margin-bottom:16px}
+  .form-group label{display:block;font-weight:600;margin-bottom:6px;font-size:12.5px;color:var(--text)}
+  .form-group input,.form-group select{width:100%;box-sizing:border-box}
+  .url-preview{
+    margin-top:8px;padding:8px 12px;background:var(--accent-soft);
+    border:1px solid var(--accent-border);border-radius:8px;font-size:12.5px;color:var(--text);
+  }
+  .url-preview.hidden{display:none}
+  .rule-help{margin-top:6px;font-size:12px;color:var(--muted)}
+  .modal-error{
+    background:var(--danger-bg);color:var(--danger-text);
+    border:1px solid var(--danger-border);border-radius:8px;
+    padding:10px 12px;font-size:12.5px;font-weight:500;margin-bottom:12px;
+  }
+  .modal-error.hidden{display:none}
+  .modal-btn{padding:8px 16px;font-size:13px;font-weight:500;border-radius:8px}
+  .modal-btn.primary{background:var(--accent);border-color:var(--accent);color:#ffffff}
+  .modal-btn.primary:hover{background:var(--accent-hover)}
+  .modal-btn.secondary{background:var(--surface);color:var(--text)}
+
+  .custom-source-item{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:10px 12px;margin-bottom:8px;
+    background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  }
+  .custom-source-info{flex:1}
+  .custom-source-info strong{display:block;font-size:13px;margin-bottom:2px}
+  .custom-source-info small{color:var(--muted);font-size:12px}
+  .remove-source-btn{
+    background:var(--surface);color:var(--danger-text);
+    border:1px solid var(--danger-border);border-radius:6px;
+    padding:5px 10px;font-size:12px;font-weight:500;cursor:pointer;margin-left:8px;box-shadow:none;
+  }
+  .remove-source-btn:hover{background:var(--danger-bg)}
+  .empty-small{text-align:center;padding:24px 16px;color:var(--muted);font-size:13px}
+
+  @media(max-width:900px){
+    .stats{grid-template-columns:repeat(2,1fr);padding:18px 20px}
+    header{padding:22px 20px}
+    .header-content{flex-direction:column;align-items:flex-start}
+    .card-top{flex-direction:column;gap:8px}
+    .time{text-align:left}
+    input{min-width:100%}
+  }
+  @media(max-width:640px){
+    .wrap{padding:16px 14px 56px}
+    h1{font-size:21px}
+    .stat-value{font-size:24px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="header-content">
+      <div>
+        <h1>Multi-ATS Remote Job Tracker</h1>
+        <div class="subtitle">Live browser-based aggregator for public Greenhouse, Ashby, and Lever feeds with configurable US-remote filtering, suspicious-drop protection, and IndexedDB history.</div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="runBtn" type="button">Run Check</button>
+        <button id="addSourceBtn" type="button">+ Add Source</button>
+        <button id="exportBtn" type="button">Export JSON</button>
+        <button class="danger" id="clearBtn" type="button">Clear Delisted</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Active Jobs</div><div class="stat-value" id="activeStat">0</div></div>
+    <div class="stat"><div class="stat-label">New This Run</div><div class="stat-value" id="newStat">0</div></div>
+    <div class="stat"><div class="stat-label">Delisted</div><div class="stat-value" id="delistedStat">0</div></div>
+    <div class="stat"><div class="stat-label">Last Checked</div><div class="stat-value small" id="checkedStat">Never</div></div>
+  </div>
+
+  <div class="controls">
+    <div class="tabs" role="tablist" aria-label="Job status">
+      <button class="tab active" data-status="active" type="button" role="tab" aria-selected="true">Active</button>
+      <button class="tab" data-status="delisted" type="button" role="tab" aria-selected="false">Delisted</button>
+      <button class="tab" data-status="notes" type="button" role="tab" aria-selected="false">With Notes</button>
+    </div>
+    <select class="select" id="companyFilter" aria-label="Filter by company">
+      <option value="All">All companies</option>
+    </select>
+    <input id="search" placeholder="Search title, location, company, or notes..." aria-label="Search job listings" autocomplete="off">
+  </div>
+
+  <div class="source-strip" id="sourceStrip" aria-live="polite"></div>
+  <div class="alerts hidden" id="alerts" aria-live="polite"></div>
+
+  <div class="section-head">
+    <h2 id="listTitle">Active jobs</h2>
+    <div class="count" id="listCount">0 jobs</div>
+  </div>
+  <div class="list" id="jobList"></div>
+  <div class="pagination hidden" id="pagination"></div>
+
+  <div class="footer-note">
+    New jobs are sorted by original discovery time. A broken or suspiciously empty feed never delists existing company history.
+    Timestamps use America/Chicago (CST/CDT). Job HTML bodies are stripped after ingestion, and delisted entries older than 6 months are auto-archived.
+    <br><br>
+    <a href="#" id="manageSourcesLink">Manage Custom Sources</a>
+    &nbsp;&nbsp;&middot;&nbsp;&nbsp;
+    <a href="#" id="manageBlacklistLink">Manage Location Blacklist</a>
+    &nbsp;&nbsp;&middot;&nbsp;&nbsp;
+    <span class="storage-line" id="storageStat">Storage: Calculating...</span>
+  </div>
+</div>
+
+<!-- Add Source Modal -->
+<div id="addSourceModal" class="modal hidden">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Add Custom Source</h2>
+      <button class="modal-close" id="closeModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="modal-help">Paste a career page URL from Ashby, Greenhouse, or Lever. The public API endpoint is detected automatically.</p>
+      <div class="form-group">
+        <label for="sourceUrl">Career Page URL</label>
+        <input type="url" id="sourceUrl" placeholder="https://jobs.ashbyhq.com/company" autocomplete="off">
+        <div id="urlPreview" class="url-preview hidden"></div>
+      </div>
+      <div class="form-group">
+        <label for="sourceCompany">Company Name</label>
+        <input type="text" id="sourceCompany" placeholder="e.g. Zapier" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="sourceRule">US-Remote Location Rule</label>
+        <select id="sourceRule">
+          <option value="explicitUS">Strict US Only (requires "US" or state in location)</option>
+          <option value="explicitUSOrUSCityRemote">US City + Remote (requires US city/state + "remote")</option>
+          <option value="usHubRemote">US Hub Remote (accepts major US tech hubs)</option>
+          <option value="namerUS">NAMER + US Address (for companies using "NAMER" region)</option>
+          <option value="sourcegraphRemote">Any Remote (bare "Remote" is accepted)</option>
+          <option value="flexible">Flexible (accepts North America / Worldwide / Remote, rejects non-US countries)</option>
+        </select>
+        <div class="rule-help">Most companies work best with "Strict US Only". Switch to "US City + Remote" or "Flexible" if valid US-remote roles are filtered out.</div>
+      </div>
+      <div id="modalError" class="modal-error hidden"></div>
+    </div>
+    <div class="modal-footer">
+      <button id="cancelModal" class="modal-btn secondary">Cancel</button>
+      <button id="confirmAddSource" class="modal-btn primary">Add Source</button>
+    </div>
+  </div>
+</div>
+
+<!-- Manage Custom Sources Modal -->
+<div id="manageSourcesModal" class="modal hidden">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Manage Custom Sources</h2>
+      <button class="modal-close" id="closeManageModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="customSourcesList"></div>
+      <div id="noCustomSources" class="empty-small">No custom sources added yet.</div>
+    </div>
+    <div class="modal-footer">
+      <button id="closeManageBtn" class="modal-btn secondary">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Source Modal -->
+<div id="editSourceModal" class="modal hidden">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Edit Source</h2>
+      <button class="modal-close" id="closeEditModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Company</label>
+        <input type="text" id="editSourceCompany" readonly style="opacity:0.65;cursor:not-allowed;">
+      </div>
+      <div class="form-group">
+        <label>API Type</label>
+        <input type="text" id="editSourceType" readonly style="opacity:0.65;cursor:not-allowed;">
+      </div>
+      <div class="form-group">
+        <label for="editSourceRule">Location Rule</label>
+        <select id="editSourceRule">
+          <option value="explicitUS">Strict US Only (requires "US" or state in location)</option>
+          <option value="explicitUSOrUSCityRemote">US City + Remote (requires US city/state + "remote")</option>
+          <option value="usHubRemote">US Hub Remote (accepts major US tech hubs)</option>
+          <option value="namerUS">NAMER + US Address (for companies using "NAMER" region)</option>
+          <option value="sourcegraphRemote">Any Remote (bare "Remote" is accepted)</option>
+          <option value="flexible">Flexible (accepts North America / Worldwide / Remote, rejects non-US countries)</option>
+        </select>
+        <div class="rule-help">Changing the rule clears cached jobs for this source so the next check re-evaluates cleanly.</div>
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <button id="deleteSourceBtn" class="modal-btn danger">Delete Source</button>
+      <div style="display:flex;gap:10px;">
+        <button id="cancelEditModal" class="modal-btn secondary">Cancel</button>
+        <button id="saveEditSource" class="modal-btn primary">Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Manage Blacklist Modal -->
+<div id="manageBlacklistModal" class="modal hidden">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Manage Location Blacklist</h2>
+      <button class="modal-close" id="closeBlacklistModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="modal-help">Add exact location strings to exclude under the Flexible rule (case-sensitive).</p>
+      <div class="form-group">
+        <label for="blacklistInput">Location Phrase to Block</label>
+        <input type="text" id="blacklistInput" placeholder="e.g. Remote, APAC" autocomplete="off">
+      </div>
+      <div id="blacklistList" style="margin-top:16px;"></div>
+      <div id="noBlacklist" class="empty-small">No custom blacklist entries yet.</div>
+    </div>
+    <div class="modal-footer">
+      <button id="addBlacklistBtn" class="modal-btn primary">Add Phrase</button>
+      <button id="closeBlacklistBtn" class="modal-btn secondary">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Notes Modal -->
+<div id="editNotesModal" class="modal hidden">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Job Notes</h2>
+      <button class="modal-close" id="closeNotesModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="notesJobInfo" style="margin-bottom:12px;font-size:13.5px;"></div>
+      <div class="form-group">
+        <label for="notesTextarea">Notes</label>
+        <textarea id="notesTextarea" style="width:100%;min-height:140px;padding:10px 12px;border:1px solid var(--border-strong);border-radius:8px;font:inherit;font-size:13px;resize:vertical;" placeholder="Add application notes, contact names, or follow-up dates..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button id="cancelNotesBtn" class="modal-btn secondary">Cancel</button>
+      <button id="saveNotesBtn" class="modal-btn primary">Save Notes</button>
+    </div>
+  </div>
+</div>
+
+<div id="undoBanner" class="hidden"></div>
+<div id="toastContainer"></div>
+
+<script>
+"use strict";
+
+const CONFIG = {
+  DB_NAME: "MultiATSJobTrackerDemo",
+  DB_VERSION: 7,
+  STORE: "jobs_v7",
+  LEGACY_STORE: "jobs",
+  FETCH_TIMEOUT_MS: 30000,
+  FETCH_RETRIES: 2,
+  FETCH_RETRY_DELAY_MS: 1500,
+  AUTO_RUN_THRESHOLD_MS: 2 * 60 * 60 * 1000,
+  DELISTED_ARCHIVE_AGE_MS: 6 * 30 * 24 * 60 * 60 * 1000,
+  PAGE_SIZE: 25,
+  SEARCH_DEBOUNCE_MS: 250,
+  UNDO_WINDOW_MS: 15000,
+  DROP_PROTECT_THRESHOLD: 0.5,
+  DROP_WARN_THRESHOLD: 0.75,
+  MIN_EXISTING_FOR_PROTECT: 5,
+  MIN_RAW_FOR_DROP_CHECK: 10,
+  SOURCE_HEALTH_DAYS: 7,
+  SOURCE_STALE_DAYS: 14,
+};
+
+const SOURCES = [
+  {company:"GitLab", type:"Greenhouse", slug:"gitlab", url:"https://boards-api.greenhouse.io/v1/boards/gitlab/jobs", rule:"explicitUS"},
+  {company:"OpenAI", type:"Ashby", slug:"openai", url:"https://api.ashbyhq.com/posting-api/job-board/openai", rule:"explicitUS"},
+  {company:"Assured", type:"Ashby", slug:"assured", url:"https://api.ashbyhq.com/posting-api/job-board/assured", rule:"explicitUS"},
+  {company:"HackerOne", type:"Ashby", slug:"hackerone", url:"https://api.ashbyhq.com/posting-api/job-board/hackerone", rule:"usHubRemote"},
+  {company:"Harrison.ai", type:"Ashby", slug:"Harrison.ai", url:"https://api.ashbyhq.com/posting-api/job-board/Harrison.ai", rule:"explicitUS"},
+  {company:"Dandelion Health", type:"Ashby", slug:"dandelionhealth", url:"https://api.ashbyhq.com/posting-api/job-board/dandelionhealth", rule:"explicitUS"},
+  {company:"Qdrant", type:"Ashby", slug:"qdrant.tech", url:"https://api.ashbyhq.com/posting-api/job-board/qdrant.tech", rule:"explicitUS"},
+  {company:"EVIO", type:"Greenhouse", slug:"evio", url:"https://boards-api.greenhouse.io/v1/boards/evio/jobs", rule:"explicitUSOrUSCityRemote"},
+  {company:"Clover Health", type:"Greenhouse", slug:"cloverhealth", url:"https://boards-api.greenhouse.io/v1/boards/cloverhealth/jobs", rule:"explicitUS"},
+  {company:"Gametime", type:"Greenhouse", slug:"gametimeunited", url:"https://boards-api.greenhouse.io/v1/boards/gametimeunited/jobs", rule:"explicitUSOrUSCityRemote"},
+  {company:"Sourcegraph", type:"Greenhouse", slug:"sourcegraph91", url:"https://boards-api.greenhouse.io/v1/boards/sourcegraph91/jobs", rule:"sourcegraphRemote"},
+  {company:"Zapier", type:"Ashby", slug:"zapier", url:"https://api.ashbyhq.com/posting-api/job-board/zapier", rule:"namerUS"}
+];
+
+const US_STATES = ["alabama","alaska","arizona","arkansas","california","colorado","connecticut","delaware","florida","georgia","hawaii","idaho","illinois","indiana","iowa","kansas","kentucky","louisiana","maine","maryland","massachusetts","michigan","minnesota","mississippi","missouri","montana","nebraska","nevada","new hampshire","new jersey","new mexico","new york","north carolina","north dakota","ohio","oklahoma","oregon","pennsylvania","rhode island","south carolina","south dakota","tennessee","texas","utah","vermont","virginia","washington","west virginia","wisconsin","wyoming","district of columbia","dc"];
+const US_STATE_ABBRS = ["AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY","DC"];
+const US_HUBS = ["austin","boston","seattle","washington dc","san francisco","san francisco bay area","new york","los angeles","chicago","denver","atlanta","dallas","houston","miami","phoenix","portland","philadelphia","raleigh","salt lake city","san diego"];
+
+const US_STATES_REGEX = new RegExp("\\b(" + US_STATES.map(s => s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|") + ")\\b","i");
+const US_ABBRS_REGEX = new RegExp("(?:^|[,\\s])(" + US_STATE_ABBRS.join("|") + ")(?:$|[,\\s])","i");
+const REMOTE_REGEX = /\bremote\b/i;
+const US_COUNTRY_REGEX = /\b(united states|united states of america|usa|u\.s\.a\.?|u\.s\.?)\b/i;
+const US_REMOTE_COMBO_REGEX = /\bremote\s*[-,]\s*(us|usa)\b/i;
+const REMOTE_US_COMBO_REGEX = /\b(us|usa)\s*[-,]\s*remote\b/i;
+const NORTH_AMERICA_REGEX = /\b(north america|namer|na)\b/i;
+const ANYWHERE_REGEX = /\b(anywhere|worldwide|global)\b/i;
+
+let state = {active:[], delisted:[], lastChecked:null, sourceStats:{}, customSources:[], customBlacklist:[]};
+let lastRunNewKeys = new Set();
+let currentStatus = "active";
+let currentCompany = "All";
+let currentRunAlerts = [];
+let currentPage = 1;
+let isRunning = false;
+let undoState = null;
+let undoTimer = null;
+let cachedFiltered = null;
+let editingNotesJobKey = null;
+
+function parseCareerUrl(url){
+  try {
+    const parsed = new URL(url);
+    const hostname = parsed.hostname.toLowerCase();
+    const pathParts = parsed.pathname.split("/").filter(Boolean);
+    if(hostname.includes("ashbyhq.com")){
+      const slug = pathParts[0];
+      if(!slug) return null;
+      return {type:"Ashby", slug:slug, apiUrl:`https://api.ashbyhq.com/posting-api/job-board/${slug}`, publicUrl:url};
+    }
+    if(hostname.includes("greenhouse.io")){
+      const slug = pathParts[0];
+      if(!slug) return null;
+      return {type:"Greenhouse", slug:slug, apiUrl:`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs`, publicUrl:url};
+    }
+    if(hostname.includes("lever.co")){
+      const slug = pathParts[0];
+      if(!slug) return null;
+      return {type:"Lever", slug:slug, apiUrl:`https://api.lever.co/v0/postings/${slug}?mode=json`, publicUrl:url};
+    }
+    return null;
+  } catch(err){ return null; }
+}
+
+function addCustomSource(companyName, url, rule){
+  const parsed = parseCareerUrl(url);
+  if(!parsed) return false;
+  const exists = [...SOURCES, ...state.customSources].some(s =>
+    s.company.toLowerCase() === companyName.toLowerCase() || s.url === parsed.apiUrl
+  );
+  if(exists) return false;
+  state.customSources.push({company:companyName, type:parsed.type, slug:parsed.slug, url:parsed.apiUrl, rule:rule, isCustom:true});
+  return true;
+}
+
+function getAllSources(){ return [...SOURCES, ...state.customSources]; }
+function removeCustomSource(company){ state.customSources = state.customSources.filter(s => s.company !== company); }
+
+function centralTime(ts){
+  if(!ts) return "Never";
+  return new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",hour12:true,timeZoneName:"short"}).format(new Date(ts));
+}
+function normalize(v){return String(v ?? "").toLowerCase().replace(/[–—]/g,"-").trim();}
+function unique(arr){return [...new Set(arr.filter(Boolean).map(String))];}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+function showToast(message, isError=false){
+  const container = document.getElementById("toastContainer");
+  const toast = document.createElement("div");
+  toast.className = "toast" + (isError ? " error" : "");
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(()=>toast.remove(), 4000);
+}
+
+function looksUS(text){
+  const s = normalize(text);
+  if(!s) return false;
+  if(US_COUNTRY_REGEX.test(s)) return true;
+  if(US_REMOTE_COMBO_REGEX.test(s) || REMOTE_US_COMBO_REGEX.test(s)) return true;
+  if(US_STATES_REGEX.test(s)) return true;
+  if(US_ABBRS_REGEX.test(text || "")) return true;
+  return false;
+}
+
+function looksUSHUB(text){
+  const s = normalize(text);
+  return US_HUBS.some(x => s.includes(x));
+}
+
+function collectLocationText(job){
+  const out = [];
+  out.push(job.location, job.rawLocation);
+  if(Array.isArray(job.secondaryLocations)){
+    for(const x of job.secondaryLocations){
+      if(typeof x === "string") out.push(x);
+      else if(x){
+        out.push(x.location, x.name, x.address?.addressCountry, x.address?.addressRegion,
+          x.address?.postalAddress?.addressCountry, x.address?.postalAddress?.addressRegion);
+      }
+    }
+  }
+  if(job.address){
+    out.push(job.address.addressCountry, job.address.addressRegion,
+      job.address.postalAddress?.addressCountry, job.address.postalAddress?.addressRegion);
+  }
+  return unique(out);
+}
+
+function workplaceAllowsRemote(job){
+  if(job.workplaceType) return normalize(job.workplaceType) === "remote";
+  return REMOTE_REGEX.test(job.location || job.rawLocation);
+}
+
+function isUSRemote(source, job){
+  if(!workplaceAllowsRemote(job)) return false;
+  const locations = collectLocationText(job);
+  const joined = locations.join(" | ");
+
+  if(/\bnon-?u\.?s\.?\.?\b/i.test(joined)) return false;
+  if(looksUS(joined)) return true;
+
+  switch(source.rule){
+    case "usHubRemote": return looksUSHUB(joined);
+    case "explicitUS": return false;
+    case "sourcegraphRemote": return REMOTE_REGEX.test(job.location || job.rawLocation);
+    case "explicitUSOrUSCityRemote": return (looksUS(joined) || looksUSHUB(joined)) && REMOTE_REGEX.test(joined);
+    case "namerUS":
+      if(job.location === "NAMER" || job.rawLocation === "NAMER"){
+        if(job.address?.postalAddress?.addressCountry === "United States") return true;
+        if(Array.isArray(job.secondaryLocations)){
+          for(const loc of job.secondaryLocations){
+            if(loc?.address?.postalAddress?.addressCountry === "United States") return true;
+          }
+        }
+      }
+      return false;
+    case "flexible":
+      if(NORTH_AMERICA_REGEX.test(joined)) return true;
+      if(ANYWHERE_REGEX.test(joined)) return true;
+      if(REMOTE_REGEX.test(joined)){
+        if(looksUS(joined)) return true;
+        for(const blocked of state.customBlacklist){
+          if(joined.includes(blocked)) return false;
+        }
+        const nonUSPatterns = /\b(denmark|uk|united kingdom|europe|eu|germany|france|spain|italy|netherlands|sweden|norway|finland|poland|ireland|australia|canada|mexico|brazil|india|belgium|china|japan|korea|singapore|new zealand|south africa|nigeria|kenya|egypt|uae|dubai|saudi arabia|israel|turkey|russia|ukraine)\b/i;
+        if(nonUSPatterns.test(joined)) return false;
+        return true;
+      }
+      return false;
+    default: return false;
+  }
+}
+
+function greenhouseAdapter(raw, source){
+  const rows = Array.isArray(raw.jobs) ? raw.jobs : [];
+  return rows.map(j => ({
+    company:source.company, ats:source.type, id:String(j.id ?? ""),
+    title:j.title || "Untitled",
+    location:j.location?.name || "", rawLocation:j.location?.name || "",
+    secondaryLocations:[], workplaceType:null,
+    isRemote:REMOTE_REGEX.test(j.location?.name || ""),
+    url:j.absolute_url || "", sourceUrl:source.url,
+    department:j.departments?.map(x=>x.name).filter(Boolean).join(", ") || "",
+    team:j.offices?.map(x=>x.name).filter(Boolean).join(", ") || ""
+  }));
+}
+
+function ashbyAdapter(raw, source){
+  const rows = Array.isArray(raw.jobs) ? raw.jobs : [];
+  return rows.map(j => {
+    const stableId = String(j.id || (j.jobUrl ? j.jobUrl.split("/").filter(Boolean).pop() : "") || (j.applyUrl ? j.applyUrl.split("/").filter(Boolean).pop() : "") || j.title || "unknown");
+    return {
+      company:source.company, ats:source.type, id:stableId,
+      title:j.title || "Untitled",
+      location:j.location || "", rawLocation:j.location || "",
+      secondaryLocations:Array.isArray(j.secondaryLocations) ? j.secondaryLocations : [],
+      workplaceType:j.workplaceType || null,
+      isRemote:j.isRemote === true,
+      address:j.address || null,
+      url:j.jobUrl || j.applyUrl || "", sourceUrl:source.url,
+      department:j.department || "", team:j.team || ""
+    };
+  });
+}
+
+function leverAdapter(raw, source){
+  const rows = Array.isArray(raw) ? raw : [];
+  return rows.map(j => {
+    const stableId = String(j.id || j.title || "unknown");
+    const location = j.categories?.location || j.text || "";
+    return {
+      company:source.company, ats:source.type, id:stableId,
+      title:j.text || j.title || "Untitled",
+      location:location, rawLocation:location,
+      secondaryLocations:[], workplaceType:null,
+      isRemote:REMOTE_REGEX.test(location) || (j.categories?.location || "").toLowerCase().includes("remote"),
+      url:j.hostedUrl || j.applyUrl || "", sourceUrl:source.url,
+      department:j.categories?.team || "", team:j.categories?.department || ""
+    };
+  });
+}
+
+const ATS_ADAPTERS = { Greenhouse: greenhouseAdapter, Ashby: ashbyAdapter, Lever: leverAdapter };
+
+function dedupeJobs(jobs){
+  const seen = new Set();
+  const out = [];
+  for(const j of jobs){
+    if(!j.id) continue;
+    const key = `${j.company}:${j.id}`;
+    if(seen.has(key)) continue;
+    seen.add(key);
+    out.push({...j, key});
+  }
+  return out;
+}
+
+function openDB(){
+  return new Promise((resolve, reject) => {
+    let req;
+    try { req = indexedDB.open(CONFIG.DB_NAME, CONFIG.DB_VERSION); }
+    catch(err){ reject(new Error("IndexedDB not available: " + err.message)); return; }
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      const tx = req.transaction;
+      if(!db.objectStoreNames.contains(CONFIG.STORE)){
+        const fresh = db.createObjectStore(CONFIG.STORE);
+        if(db.objectStoreNames.contains(CONFIG.LEGACY_STORE)){
+          const old = tx.objectStore(CONFIG.LEGACY_STORE);
+          const getAllReq = old.getAll();
+          getAllReq.onsuccess = () => {
+            let migratedState = null;
+            const migratedJobs = [];
+            for(const value of (getAllReq.result || [])){
+              if(value?.value && Array.isArray(value.value.active) && Array.isArray(value.value.delisted)) migratedState = value.value;
+              else if(value && Array.isArray(value.active) && Array.isArray(value.delisted)) migratedState = value;
+              else if(value && (value.company || value.title)) migratedJobs.push(value);
+            }
+            if(!migratedState && migratedJobs.length){
+              migratedState = {
+                active:migratedJobs.filter(j=>!j.delisted_at),
+                delisted:migratedJobs.filter(j=>!!j.delisted_at),
+                lastChecked:null, sourceStats:{}, migratedAt:Date.now()
+              };
+            }
+            if(migratedState) fresh.put({value:migratedState}, "database");
+          };
+        }
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(new Error("IndexedDB error: " + req.error?.message));
+    req.onblocked = () => reject(new Error("IndexedDB upgrade blocked. Close other tabs and reload."));
+  });
+}
+
+function validateState(v){
+  if(!v || typeof v !== "object") return null;
+  if(!Array.isArray(v.active) || !Array.isArray(v.delisted)) return null;
+  return {
+    active: v.active, delisted: v.delisted,
+    lastChecked: typeof v.lastChecked === "number" ? v.lastChecked : null,
+    sourceStats: (v.sourceStats && typeof v.sourceStats === "object") ? v.sourceStats : {},
+    customSources: Array.isArray(v.customSources) ? v.customSources : [],
+    customBlacklist: Array.isArray(v.customBlacklist) ? v.customBlacklist : []
+  };
+}
+
+async function loadState(){
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(CONFIG.STORE, "readonly");
+    const req = tx.objectStore(CONFIG.STORE).get("database");
+    req.onsuccess = () => {
+      const validated = validateState(req.result?.value);
+      if(validated){
+        state = validated;
+        if(!Array.isArray(state.customBlacklist)) state.customBlacklist = [];
+        migrateState();
+      }
+      resolve();
+    };
+    req.onerror = () => reject(new Error("Failed to load state: " + req.error?.message));
+  });
+}
+
+function migrateState(){
+  const fix = (j) => {
+    const out = {...j};
+    if(!out.company) out.company = "GitLab";
+    if(!out.key) out.key = out.id ? `${out.company}:${out.id}` : `${out.company}:${out.url || Math.random()}`;
+    if(!out.found_at) out.found_at = Date.now();
+    if(out.delisted_at === undefined) out.delisted_at = null;
+    if(!out.last_seen) out.last_seen = out.found_at;
+    if(!out.ats) out.ats = SOURCES.find(s=>s.company===out.company)?.type || "ATS";
+    if(!out.sourceUrl) out.sourceUrl = SOURCES.find(s=>s.company===out.company)?.url || "";
+    if(out.workplaceType === undefined) out.workplaceType = null;
+    delete out.content;
+    return out;
+  };
+  state.active = state.active.map(fix);
+  state.delisted = state.delisted.map(fix);
+}
+
+async function saveState(){
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(CONFIG.STORE, "readwrite");
+    tx.objectStore(CONFIG.STORE).put({value:state}, "database");
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(new Error("Failed to save: " + tx.error?.message));
+    tx.onabort = () => reject(new Error("Save aborted: " + tx.error?.message));
+  });
+}
+
+function autoArchive(){
+  const cutoff = Date.now() - CONFIG.DELISTED_ARCHIVE_AGE_MS;
+  state.delisted = state.delisted.filter(j => (j.delisted_at || 0) > cutoff);
+}
+
+async function fetchWithRetry(source){
+  let lastError;
+  for(let attempt = 0; attempt <= CONFIG.FETCH_RETRIES; attempt++){
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), CONFIG.FETCH_TIMEOUT_MS);
+    try {
+      const r = await fetch(source.url, {cache:"no-store", signal:controller.signal});
+      clearTimeout(timeout);
+      if(!r.ok) throw new Error(`HTTP ${r.status}`);
+      const data = await r.json();
+      const adapter = ATS_ADAPTERS[source.type];
+      if(!adapter) throw new Error(`No adapter for ${source.type}`);
+      const jobsData = source.type === "Lever" ? {jobs: data} : data;
+      if(!Array.isArray(jobsData.jobs)) throw new Error("Invalid feed response");
+      const rawJobs = adapter(jobsData, source);
+      const filtered = dedupeJobs(rawJobs.filter(j => isUSRemote(source, j)));
+      return {jobs:filtered, rawCount:rawJobs.length};
+    } catch(err){
+      clearTimeout(timeout);
+      lastError = err?.name === "AbortError" ? new Error("Timed out after 30s") : err;
+      if(attempt < CONFIG.FETCH_RETRIES) await sleep(CONFIG.FETCH_RETRY_DELAY_MS * (attempt + 1));
+    }
+  }
+  throw lastError;
+}
+
+function assessResult(source, result){
+  const existing = state.active.filter(j => j.company === source.company);
+  const previous = state.sourceStats[source.company] || null;
+  const existingCount = existing.length;
+  const incomingCount = result.jobs.length;
+  if(result.rawCount === 0){
+    if(existingCount > 0) return {status:"error", message:`Feed returned 0 jobs. Protecting ${existingCount} existing jobs.`};
+    return {status:"ok", message:""};
+  }
+  if(incomingCount === 0 && existingCount > 0) return {status:"error", message:`${result.rawCount} ATS jobs but none passed U.S.-remote filter. Protecting ${existingCount} existing jobs.`};
+  if(existingCount > CONFIG.MIN_EXISTING_FOR_PROTECT && incomingCount < existingCount * CONFIG.DROP_PROTECT_THRESHOLD) return {status:"error", message:`Suspicious drop: ${incomingCount} vs ${existingCount} previously active. Reconciliation skipped.`};
+  if(previous && previous.rawCount > CONFIG.MIN_RAW_FOR_DROP_CHECK && result.rawCount < previous.rawCount * CONFIG.DROP_PROTECT_THRESHOLD) return {status:"error", message:`Feed fell from ${previous.rawCount} to ${result.rawCount} jobs. Reconciliation skipped.`};
+  if(existingCount > CONFIG.MIN_EXISTING_FOR_PROTECT && incomingCount < existingCount * CONFIG.DROP_WARN_THRESHOLD) return {status:"warning", message:`Large change: ${incomingCount} vs ${existingCount} previously active.`};
+  if(previous && previous.rawCount > CONFIG.MIN_RAW_FOR_DROP_CHECK && result.rawCount < previous.rawCount * CONFIG.DROP_WARN_THRESHOLD) return {status:"warning", message:`Feed decreased from ${previous.rawCount} to ${result.rawCount}.`};
+  return {status:"ok", message:""};
+}
+
+function reconcileCompany(source, incoming, now){
+  const incomingByKey = new Map(incoming.map(j => [j.key, j]));
+  const activeCompany = state.active.filter(j => j.company === source.company);
+  const activeOther = state.active.filter(j => j.company !== source.company);
+  const delistedCompany = state.delisted.filter(j => j.company === source.company);
+  const delistedOther = state.delisted.filter(j => j.company !== source.company);
+  const nextCompany = [];
+  const activeKeys = new Set(activeCompany.map(j => j.key));
+  for(const old of activeCompany){
+    const fresh = incomingByKey.get(old.key);
+    if(fresh){
+      const updated = {...old, title:fresh.title, location:fresh.location, rawLocation:fresh.rawLocation, url:fresh.url, workplaceType:fresh.workplaceType, isRemote:fresh.isRemote, secondaryLocations:fresh.secondaryLocations, department:fresh.department, team:fresh.team, last_seen:now};
+      nextCompany.push(updated);
+    } else {
+      const delisted = {...old, delisted_at:now, last_seen:old.last_seen || old.found_at};
+      delistedCompany.push(delisted);
+    }
+  }
+  for(const fresh of incoming){
+    if(activeKeys.has(fresh.key)) continue;
+    const archivedIndex = delistedCompany.findIndex(j => j.key === fresh.key);
+    if(archivedIndex >= 0) delistedCompany.splice(archivedIndex, 1);
+    const newJob = {...fresh, found_at:now, last_seen:now, delisted_at:null};
+    nextCompany.push(newJob);
+    lastRunNewKeys.add(fresh.key);
+  }
+  state.active = [...activeOther, ...nextCompany];
+  state.delisted = [...delistedOther, ...delistedCompany];
+}
+
+async function runCheck(){
+  if(isRunning) return;
+  isRunning = true;
+  const btn = document.getElementById("runBtn");
+  btn.disabled = true;
+  btn.textContent = "Checking...";
+  lastRunNewKeys = new Set();
+  currentRunAlerts = [];
+  currentPage = 1;
+  const allSources = getAllSources();
+  const results = allSources.map(s => ({company:s.company, status:"running", count:0}));
+  renderSourceStrip(results);
+  renderAlerts();
+  const tasks = await Promise.all(allSources.map(async (source, index) => {
+    try { const result = await fetchWithRetry(source); return {index, source, result, status:"ok"}; }
+    catch(error){ return {index, source, error, status:"error"}; }
+  }));
+  const now = Date.now();
+  for(const task of tasks){
+    const {source, index} = task;
+    const existingStats = state.sourceStats[source.company] || {};
+
+    if(task.status === "error"){
+      results[index] = {company:source.company, status:"err", count:0};
+      currentRunAlerts.push({company:source.company, type:"error", message:task.error?.message || "Source request failed."});
+      if(!existingStats.failedSince) existingStats.failedSince = now;
+      state.sourceStats[source.company] = {...existingStats, checkedAt:now};
+      continue;
+    }
+    const assessment = assessResult(source, task.result);
+    if(assessment.status === "error"){
+      results[index] = {company:source.company, status:"err", count:task.result.jobs.length};
+      currentRunAlerts.push({company:source.company, type:"error", message:assessment.message});
+      if(!existingStats.failedSince) existingStats.failedSince = now;
+      state.sourceStats[source.company] = {...existingStats, checkedAt:now};
+      continue;
+    }
+    reconcileCompany(source, task.result.jobs, now);
+    state.sourceStats[source.company] = {
+      rawCount:task.result.rawCount,
+      filteredCount:task.result.jobs.length,
+      checkedAt:now,
+      lastSuccessfulRun:now,
+      failedSince:null
+    };
+    results[index] = {company:source.company, status:assessment.status, count:task.result.jobs.length};
+    if(assessment.status === "warning") currentRunAlerts.push({company:source.company, type:"warning", message:assessment.message});
+  }
+  state.lastChecked = now;
+  autoArchive();
+  try { await saveState(); }
+  catch(error){ currentRunAlerts.push({company:"Storage", type:"error", message:error.message}); showToast("Failed to save to IndexedDB", true); }
+  renderSourceStrip(results);
+  renderAlerts();
+  btn.disabled = false;
+  btn.textContent = "Run Check";
+  invalidateCache();
+  render();
+  isRunning = false;
+}
+
+function invalidateCache(){ cachedFiltered = null; }
+
+function getFiltered(){
+  if(cachedFiltered) return cachedFiltered;
+  let base;
+  if(currentStatus === "active") base = state.active;
+  else if(currentStatus === "delisted") base = state.delisted;
+  else if(currentStatus === "notes") base = [...state.active, ...state.delisted].filter(j => j.notes && j.notes.trim());
+
+  const q = normalize(document.getElementById("search").value);
+  const filtered = base.filter(j => {
+    if(currentCompany !== "All" && j.company !== currentCompany) return false;
+    if(!q) return true;
+    return normalize(j.title).includes(q) || normalize(j.location).includes(q) || normalize(j.company).includes(q) || (j.notes && normalize(j.notes).includes(q));
+  }).sort((a, b) => {
+    const af = currentStatus === "active" ? a.found_at : a.delisted_at;
+    const bf = currentStatus === "active" ? b.found_at : b.delisted_at;
+    return (bf || 0) - (af || 0);
+  });
+  cachedFiltered = filtered;
+  return filtered;
+}
+
+function getPageSlice(filtered){
+  const start = (currentPage - 1) * CONFIG.PAGE_SIZE;
+  return filtered.slice(start, start + CONFIG.PAGE_SIZE);
+}
+
+function getTotalPages(filtered){ return Math.max(1, Math.ceil(filtered.length / CONFIG.PAGE_SIZE)); }
+
+function renderSourceStrip(results){
+  const el = document.getElementById("sourceStrip");
+  el.replaceChildren();
+  const now = Date.now();
+  const sevenDaysMs = CONFIG.SOURCE_HEALTH_DAYS * 24 * 60 * 60 * 1000;
+  const fourteenDaysMs = CONFIG.SOURCE_STALE_DAYS * 24 * 60 * 60 * 1000;
+
+  for(const r of results){
+    const span = document.createElement("span");
+    const isCustom = state.customSources.some(s => s.company === r.company);
+    const stats = state.sourceStats[r.company];
+
+    let healthClass = "";
+    let healthTitle = "";
+
+    if(stats){
+      if(stats.failedSince && (now - stats.failedSince) >= sevenDaysMs){
+        healthClass = "unhealthy";
+        const days = Math.floor((now - stats.failedSince) / (24 * 60 * 60 * 1000));
+        healthTitle = `Failing for ${days} day${days !== 1 ? 's' : ''}`;
+      } else if(stats.lastSuccessfulRun && (now - stats.lastSuccessfulRun) >= fourteenDaysMs){
+        healthClass = "stale";
+        const days = Math.floor((now - stats.lastSuccessfulRun) / (24 * 60 * 60 * 1000));
+        healthTitle = `No new jobs for ${days} day${days !== 1 ? 's' : ''}`;
+      }
+    }
+
+    span.className = `source ${r.status}${isCustom ? " editable" : ""} ${healthClass}`.trim();
+    span.style.cursor = isCustom ? "pointer" : "default";
+    if(healthTitle) span.title = healthTitle;
+
+    if(r.status === "ok") span.textContent = `${r.company} · ${r.count}`;
+    else if(r.status === "running") span.textContent = `${r.company} · Checking`;
+    else if(r.status === "warning") span.textContent = `${r.company} · ${r.count} · Warning`;
+    else span.textContent = `${r.company} · Protected`;
+
+    if(isCustom){
+      if(!healthTitle) span.title = "Click to edit";
+      span.addEventListener("click", () => openEditModal(r.company));
+    }
+    el.appendChild(span);
+  }
+}
+
+function renderAlerts(){
+  const el = document.getElementById("alerts");
+  el.replaceChildren();
+  if(!currentRunAlerts.length){el.classList.add("hidden"); return;}
+  el.classList.remove("hidden");
+  for(const a of currentRunAlerts){
+    const div = document.createElement("div");
+    div.className = `alert ${a.type}`;
+    div.textContent = `${a.company}: ${a.message}`;
+    el.appendChild(div);
+  }
+}
+
+function renderStats(){
+  document.getElementById("activeStat").textContent = state.active.length;
+  document.getElementById("newStat").textContent = lastRunNewKeys.size;
+  document.getElementById("delistedStat").textContent = state.delisted.length;
+  document.getElementById("checkedStat").textContent = state.lastChecked ? centralTime(state.lastChecked) : "Never";
+  updateStorageIndicator();
+}
+
+async function updateStorageIndicator(){
+  const storageEl = document.getElementById("storageStat");
+  if(!navigator.storage || !navigator.storage.estimate){
+    storageEl.textContent = "Storage: N/A";
+    return;
+  }
+  try {
+    const estimate = await navigator.storage.estimate();
+    const usage = estimate.usage || 0;
+    const quota = estimate.quota || 0;
+    const usageMB = (usage / (1024 * 1024)).toFixed(2);
+    const percentage = quota > 0 ? ((usage / quota) * 100).toFixed(1) : 0;
+    let barColor = "var(--accent)";
+    let textClass = "";
+    if(percentage > 80){
+      barColor = "#dc2626";
+      textClass = " storage-warning-text";
+    }
+    storageEl.innerHTML = `Storage: ${usageMB} MB <span class="storage-bar-small"><span class="storage-bar-small-fill" style="width:${percentage}%;background:${barColor}"></span></span> <span class="${textClass}">${percentage}%</span>`;
+  } catch(err){
+    storageEl.textContent = "Storage: Error";
+  }
+}
+
+function renderPagination(total){
+  const el = document.getElementById("pagination");
+  const totalPages = getTotalPages(total);
+  if(totalPages <= 1){ el.classList.add("hidden"); return; }
+  el.classList.remove("hidden");
+  el.replaceChildren();
+  const prevBtn = document.createElement("button");
+  prevBtn.textContent = "← Prev";
+  prevBtn.disabled = currentPage === 1;
+  prevBtn.addEventListener("click", () => { currentPage--; invalidateCache(); renderList(getFiltered()); });
+  const info = document.createElement("div");
+  info.className = "page-info";
+  info.textContent = `Page ${currentPage} of ${totalPages}`;
+  const nextBtn = document.createElement("button");
+  nextBtn.textContent = "Next →";
+  nextBtn.disabled = currentPage === totalPages;
+  nextBtn.addEventListener("click", () => { currentPage++; invalidateCache(); renderList(getFiltered()); });
+  el.append(prevBtn, info, nextBtn);
+}
+
+function renderList(filtered){
+  const root = document.getElementById("jobList");
+  root.replaceChildren();
+  if(!filtered.length){
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    if(currentStatus === "active") empty.textContent = "No active jobs match the current filters.";
+    else if(currentStatus === "delisted") empty.textContent = "No delisted jobs match the current filters.";
+    else empty.textContent = "No jobs with notes found.";
+    root.appendChild(empty);
+    document.getElementById("pagination").classList.add("hidden");
+    return;
+  }
+  const page = getPageSlice(filtered);
+  const fragment = document.createDocumentFragment();
+  for(const j of page){
+    const card = document.createElement("div");
+    const isDelisted = currentStatus === "delisted" || (currentStatus === "notes" && j.delisted_at);
+    card.className = `card ${isDelisted ? "delisted" : ""}`;
+    const top = document.createElement("div");
+    top.className = "card-top";
+    const left = document.createElement("div");
+    const company = document.createElement("div");
+    company.className = "company";
+    company.textContent = j.company;
+    const badge = document.createElement("span");
+    badge.className = "company-badge";
+    badge.textContent = j.ats;
+    company.appendChild(badge);
+
+    if(currentStatus === "notes" && j.delisted_at){
+      const delistedBadge = document.createElement("span");
+      delistedBadge.className = "delisted-badge";
+      delistedBadge.textContent = "Delisted";
+      company.appendChild(delistedBadge);
+    }
+
+    const title = document.createElement("div");
+    title.className = "title";
+    title.textContent = j.title;
+    if(currentStatus === "active" && lastRunNewKeys.has(j.key)){
+      const newBadge = document.createElement("span");
+      newBadge.className = "new";
+      newBadge.textContent = "New";
+      title.appendChild(newBadge);
+    }
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const loc = document.createElement("span");
+    loc.textContent = j.location || "Remote";
+    meta.appendChild(loc);
+    if(j.workplaceType){ const wt = document.createElement("span"); wt.textContent = j.workplaceType; meta.appendChild(wt); }
+    if(j.last_seen && j.last_seen !== j.found_at){
+      const updated = document.createElement("span");
+      updated.textContent = "Seen " + centralTime(j.last_seen);
+      updated.title = "Last time this job was seen in the feed";
+      meta.appendChild(updated);
+    }
+    left.append(company, title, meta);
+    const time = document.createElement("div");
+    time.className = "time";
+    let timeLabel, timeValue;
+    if(currentStatus === "active"){
+      timeLabel = "Found";
+      timeValue = centralTime(j.found_at);
+    } else if(currentStatus === "delisted"){
+      timeLabel = "Delisted";
+      timeValue = centralTime(j.delisted_at);
+    } else {
+      timeLabel = j.delisted_at ? "Delisted" : "Found";
+      timeValue = centralTime(j.delisted_at || j.found_at);
+    }
+    time.innerHTML = `<strong>${timeLabel}</strong>${timeValue}`;
+    top.append(left, time);
+    card.appendChild(top);
+
+    if(j.notes && j.notes.trim()){
+      const notesDiv = document.createElement("div");
+      notesDiv.className = "job-notes";
+      notesDiv.innerHTML = `
+        <div class="job-notes-label">Notes</div>
+        <div class="job-notes-text">${j.notes.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
+          ${currentStatus === "notes" ? `<button class="remove-notes-btn" data-key="${j.key}">Remove Note</button>` : ""}
+          <button class="edit-notes-btn" data-key="${j.key}">Edit Note</button>
+        </div>
+      `;
+      card.appendChild(notesDiv);
+    }
+
+    const linkWrap = document.createElement("div");
+    linkWrap.className = "card-link";
+    if(j.url){
+      const link = document.createElement("a");
+      link.href = j.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "View posting →";
+      linkWrap.appendChild(link);
+    } else {
+      linkWrap.appendChild(document.createElement("span"));
+    }
+    if(!(j.notes && j.notes.trim())){
+      const addNotesBtn = document.createElement("button");
+      addNotesBtn.className = "edit-notes-btn";
+      addNotesBtn.dataset.key = j.key;
+      addNotesBtn.textContent = "+ Add Note";
+      linkWrap.appendChild(addNotesBtn);
+    }
+    card.appendChild(linkWrap);
+    fragment.appendChild(card);
+  }
+  root.appendChild(fragment);
+
+  root.querySelectorAll(".edit-notes-btn").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openNotesModal(btn.dataset.key);
+    });
+  });
+
+  root.querySelectorAll(".remove-notes-btn").forEach(btn => {
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const jobKey = btn.dataset.key;
+      const job = [...state.active, ...state.delisted].find(j => j.key === jobKey);
+      if(job){
+        job.notes = "";
+        try {
+          await saveState();
+          invalidateCache();
+          render();
+          showToast("Removed note");
+        } catch(err){
+          showToast("Failed to save: " + err.message, true);
+        }
+      }
+    });
+  });
+
+  renderPagination(filtered.length);
+}
+
+function render(){
+  renderStats();
+  const filtered = getFiltered();
+  if(currentStatus === "active") document.getElementById("listTitle").textContent = "Active jobs";
+  else if(currentStatus === "delisted") document.getElementById("listTitle").textContent = "Delisted jobs";
+  else document.getElementById("listTitle").textContent = "Jobs with notes";
+  document.getElementById("listCount").textContent = `${filtered.length} ${filtered.length === 1 ? "job" : "jobs"}`;
+  renderList(filtered);
+}
+
+function renderLoading(){
+  const root = document.getElementById("jobList");
+  root.replaceChildren();
+  for(let i = 0; i < 3; i++){ const skel = document.createElement("div"); skel.className = "skeleton"; root.appendChild(skel); }
+}
+
+function showUndoBanner(){
+  const banner = document.getElementById("undoBanner");
+  banner.className = "undo-banner";
+  banner.replaceChildren();
+  const msg = document.createElement("span");
+  msg.textContent = "Delisted jobs cleared.";
+  const btn = document.createElement("button");
+  btn.textContent = "Undo";
+  btn.addEventListener("click", async () => {
+    if(undoState){
+      state = undoState; undoState = null; clearTimeout(undoTimer);
+      try { await saveState(); } catch(e){ showToast("Failed to restore", true); }
+      invalidateCache(); render(); showToast("Restored!");
+    }
+    banner.className = "hidden";
+  });
+  banner.append(msg, btn);
+  undoTimer = setTimeout(() => { banner.className = "hidden"; undoState = null; }, CONFIG.UNDO_WINDOW_MS);
+}
+
+function debounce(fn, wait){
+  let timer = null;
+  return function(...args){ clearTimeout(timer); timer = setTimeout(() => fn.apply(this, args), wait); };
+}
+
+function exportBackup(){
+  try {
+    const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `remote-job-tracker-backup-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    showToast("Backup exported");
+  } catch(err){ showToast("Export failed: " + err.message, true); }
+}
+
+async function clearHistory(){
+  if(!confirm("Clear all delisted job history? You'll have 15 seconds to undo.")) return;
+  undoState = JSON.parse(JSON.stringify(state));
+  state.delisted = [];
+  lastRunNewKeys = new Set();
+  currentRunAlerts = [];
+  try { await saveState(); } catch(err){ showToast("Failed to save: " + err.message, true); }
+  invalidateCache(); render(); showUndoBanner();
+}
+
+function initCompanyFilter(){
+  const sel = document.getElementById("companyFilter");
+  sel.innerHTML = '<option value="All">All companies</option>';
+  for(const s of getAllSources()){
+    const o = document.createElement("option");
+    o.value = s.company;
+    o.textContent = s.company + (s.isCustom ? " (Custom)" : "");
+    sel.appendChild(o);
+  }
+}
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(x => { x.classList.remove("active"); x.setAttribute("aria-selected", "false"); });
+    btn.classList.add("active"); btn.setAttribute("aria-selected", "true");
+    currentStatus = btn.dataset.status; currentPage = 1; invalidateCache(); render();
+  });
+});
+document.getElementById("companyFilter").addEventListener("change", e => { currentCompany = e.target.value; currentPage = 1; invalidateCache(); render(); });
+document.getElementById("search").addEventListener("input", debounce(() => { currentPage = 1; invalidateCache(); render(); }, CONFIG.SEARCH_DEBOUNCE_MS));
+document.getElementById("runBtn").addEventListener("click", runCheck);
+document.getElementById("exportBtn").addEventListener("click", exportBackup);
+document.getElementById("clearBtn").addEventListener("click", clearHistory);
+
+const addSourceModal = document.getElementById("addSourceModal");
+const manageSourcesModal = document.getElementById("manageSourcesModal");
+const sourceUrlInput = document.getElementById("sourceUrl");
+const sourceCompanyInput = document.getElementById("sourceCompany");
+const sourceRuleSelect = document.getElementById("sourceRule");
+const urlPreview = document.getElementById("urlPreview");
+const modalError = document.getElementById("modalError");
+
+document.getElementById("addSourceBtn").addEventListener("click", () => {
+  addSourceModal.classList.remove("hidden");
+  sourceUrlInput.value = ""; sourceCompanyInput.value = "";
+  sourceRuleSelect.value = "explicitUS";
+  urlPreview.classList.add("hidden"); modalError.classList.add("hidden");
+  sourceUrlInput.focus();
+});
+document.getElementById("closeModal").addEventListener("click", () => { addSourceModal.classList.add("hidden"); });
+document.getElementById("cancelModal").addEventListener("click", () => { addSourceModal.classList.add("hidden"); });
+document.getElementById("closeManageModal").addEventListener("click", () => { manageSourcesModal.classList.add("hidden"); });
+document.getElementById("closeManageBtn").addEventListener("click", () => { manageSourcesModal.classList.add("hidden"); });
+addSourceModal.addEventListener("click", (e) => { if(e.target === addSourceModal) addSourceModal.classList.add("hidden"); });
+manageSourcesModal.addEventListener("click", (e) => { if(e.target === manageSourcesModal) manageSourcesModal.classList.add("hidden"); });
+
+sourceUrlInput.addEventListener("input", debounce(() => {
+  const url = sourceUrlInput.value.trim();
+  if(!url){ urlPreview.classList.add("hidden"); return; }
+  const parsed = parseCareerUrl(url);
+  if(parsed){
+    urlPreview.classList.remove("hidden");
+    urlPreview.innerHTML = `Detected <strong>${parsed.type}</strong><br><small>${parsed.apiUrl}</small>`;
+    if(!sourceCompanyInput.value) sourceCompanyInput.value = parsed.slug.charAt(0).toUpperCase() + parsed.slug.slice(1);
+  } else {
+    urlPreview.classList.remove("hidden");
+    urlPreview.innerHTML = `Could not detect ATS. Supported: Ashby, Greenhouse, Lever`;
+  }
+}, 300));
+
+document.getElementById("confirmAddSource").addEventListener("click", async () => {
+  const url = sourceUrlInput.value.trim();
+  const company = sourceCompanyInput.value.trim();
+  const rule = sourceRuleSelect.value;
+  if(!url){ modalError.textContent = "Please enter a career page URL."; modalError.classList.remove("hidden"); return; }
+  if(!company){ modalError.textContent = "Please enter a company name."; modalError.classList.remove("hidden"); return; }
+  const parsed = parseCareerUrl(url);
+  if(!parsed){ modalError.textContent = "Could not detect ATS type. Use a URL from jobs.ashbyhq.com, boards.greenhouse.io, or jobs.lever.co"; modalError.classList.remove("hidden"); return; }
+  const success = addCustomSource(company, url, rule);
+  if(!success){ modalError.textContent = "This source already exists or could not be added."; modalError.classList.remove("hidden"); return; }
+  try {
+    await saveState(); initCompanyFilter();
+    addSourceModal.classList.add("hidden");
+    showToast(`Added ${company}. Click "Run Check" to fetch jobs.`);
+  } catch(err){ showToast("Failed to save: " + err.message, true); }
+});
+
+document.getElementById("manageSourcesLink").addEventListener("click", (e) => {
+  e.preventDefault(); renderManageSources(); manageSourcesModal.classList.remove("hidden");
+});
+
+function renderManageSources(){
+  const list = document.getElementById("customSourcesList");
+  const empty = document.getElementById("noCustomSources");
+  list.innerHTML = "";
+  if(state.customSources.length === 0){ empty.classList.remove("hidden"); return; }
+  empty.classList.add("hidden");
+  for(const source of state.customSources){
+    const item = document.createElement("div");
+    item.className = "custom-source-item";
+    item.innerHTML = `<div class="custom-source-info"><strong>${source.company}</strong><small>${source.type} · ${source.rule}</small></div><div style="display:flex;gap:6px;"><button class="edit-notes-btn edit-source-btn" data-company="${source.company}">Edit</button><button class="remove-source-btn" data-company="${source.company}">Remove</button></div>`;
+    list.appendChild(item);
+  }
+  list.querySelectorAll(".remove-source-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const company = btn.dataset.company;
+      if(!confirm(`Remove ${company}? This won't delete job history.`)) return;
+      removeCustomSource(company);
+      try { await saveState(); initCompanyFilter(); renderManageSources(); showToast(`Removed ${company}`); }
+      catch(err){ showToast("Failed to save: " + err.message, true); }
+    });
+  });
+  list.querySelectorAll(".edit-source-btn").forEach(btn => {
+    btn.addEventListener("click", () => openEditModal(btn.dataset.company));
+  });
+}
+
+const editSourceModal = document.getElementById("editSourceModal");
+let editingSourceCompany = null;
+
+function openEditModal(company){
+  const source = state.customSources.find(s => s.company === company);
+  if(!source) return;
+  editingSourceCompany = company;
+  document.getElementById("editSourceCompany").value = source.company;
+  document.getElementById("editSourceType").value = source.type;
+  document.getElementById("editSourceRule").value = source.rule;
+  editSourceModal.classList.remove("hidden");
+}
+
+document.getElementById("closeEditModal").addEventListener("click", () => { editSourceModal.classList.add("hidden"); });
+document.getElementById("cancelEditModal").addEventListener("click", () => { editSourceModal.classList.add("hidden"); });
+editSourceModal.addEventListener("click", (e) => { if(e.target === editSourceModal) editSourceModal.classList.add("hidden"); });
+
+document.getElementById("saveEditSource").addEventListener("click", async () => {
+  if(!editingSourceCompany) return;
+  const newRule = document.getElementById("editSourceRule").value;
+  const source = state.customSources.find(s => s.company === editingSourceCompany);
+  if(!source) return;
+
+  const ruleChanged = source.rule !== newRule;
+  source.rule = newRule;
+
+  try {
+    await saveState();
+    initCompanyFilter();
+    editSourceModal.classList.add("hidden");
+    renderManageSources();
+
+    if(ruleChanged){
+      const jobsCleared = state.active.filter(j => j.company === editingSourceCompany).length +
+                          state.delisted.filter(j => j.company === editingSourceCompany).length;
+      state.active = state.active.filter(j => j.company !== editingSourceCompany);
+      state.delisted = state.delisted.filter(j => j.company !== editingSourceCompany);
+      delete state.sourceStats[editingSourceCompany];
+      await saveState();
+      invalidateCache();
+      render();
+      showToast(`Rule updated for ${editingSourceCompany}. ${jobsCleared} cached jobs cleared.`);
+    } else {
+      showToast(`Updated ${editingSourceCompany}`);
+    }
+  } catch(err){ showToast("Failed to save: " + err.message, true); }
+});
+
+document.getElementById("deleteSourceBtn").addEventListener("click", async () => {
+  if(!editingSourceCompany) return;
+  if(!confirm(`Delete ${editingSourceCompany}? This will remove the source and all its jobs.`)) return;
+  const company = editingSourceCompany;
+  state.active = state.active.filter(j => j.company !== company);
+  state.delisted = state.delisted.filter(j => j.company !== company);
+  delete state.sourceStats[company];
+  removeCustomSource(company);
+  try {
+    await saveState();
+    initCompanyFilter();
+    editSourceModal.classList.add("hidden");
+    renderManageSources();
+    invalidateCache();
+    render();
+    showToast(`Deleted ${company}`);
+  } catch(err){ showToast("Failed to save: " + err.message, true); }
+});
+
+const manageBlacklistModal = document.getElementById("manageBlacklistModal");
+const blacklistInput = document.getElementById("blacklistInput");
+
+document.getElementById("manageBlacklistLink").addEventListener("click", (e) => {
+  e.preventDefault();
+  renderBlacklist();
+  manageBlacklistModal.classList.remove("hidden");
+});
+document.getElementById("closeBlacklistModal").addEventListener("click", () => { manageBlacklistModal.classList.add("hidden"); });
+document.getElementById("closeBlacklistBtn").addEventListener("click", () => { manageBlacklistModal.classList.add("hidden"); });
+manageBlacklistModal.addEventListener("click", (e) => { if(e.target === manageBlacklistModal) manageBlacklistModal.classList.add("hidden"); });
+
+document.getElementById("addBlacklistBtn").addEventListener("click", async () => {
+  const phrase = blacklistInput.value.trim();
+  if(!phrase){ showToast("Enter a phrase to block", true); return; }
+  if(state.customBlacklist.includes(phrase)){ showToast("Already in blacklist", true); return; }
+  state.customBlacklist.push(phrase);
+  try {
+    await saveState();
+    blacklistInput.value = "";
+    renderBlacklist();
+    invalidateCache();
+    render();
+    showToast(`Added "${phrase}" to blacklist`);
+  } catch(err){ showToast("Failed to save: " + err.message, true); }
+});
+
+function renderBlacklist(){
+  const list = document.getElementById("blacklistList");
+  const empty = document.getElementById("noBlacklist");
+  list.innerHTML = "";
+  if(state.customBlacklist.length === 0){ empty.classList.remove("hidden"); return; }
+  empty.classList.add("hidden");
+  for(const phrase of state.customBlacklist){
+    const item = document.createElement("div");
+    item.className = "custom-source-item";
+    item.innerHTML = `
+      <div class="custom-source-info">
+        <strong style="font-family:monospace;font-size:12.5px;">"${phrase}"</strong>
+        <small>Case-sensitive exact match</small>
+      </div>
+      <button class="remove-source-btn" data-phrase="${phrase.replace(/"/g, '&quot;')}">Remove</button>
+    `;
+    list.appendChild(item);
+  }
+  list.querySelectorAll(".remove-source-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const phrase = btn.dataset.phrase;
+      state.customBlacklist = state.customBlacklist.filter(p => p !== phrase);
+      try {
+        await saveState();
+        renderBlacklist();
+        invalidateCache();
+        render();
+        showToast(`Removed "${phrase}"`);
+      } catch(err){ showToast("Failed to save: " + err.message, true); }
+    });
+  });
+}
+
+const editNotesModal = document.getElementById("editNotesModal");
+const notesTextarea = document.getElementById("notesTextarea");
+const notesJobInfo = document.getElementById("notesJobInfo");
+
+function openNotesModal(jobKey){
+  const job = [...state.active, ...state.delisted].find(j => j.key === jobKey);
+  if(!job) return;
+  editingNotesJobKey = jobKey;
+  notesJobInfo.innerHTML = `<strong>${job.company}</strong> &mdash; ${job.title}`;
+  notesTextarea.value = job.notes || "";
+  editNotesModal.classList.remove("hidden");
+  notesTextarea.focus();
+}
+
+document.getElementById("closeNotesModal").addEventListener("click", () => { editNotesModal.classList.add("hidden"); editingNotesJobKey = null; });
+document.getElementById("cancelNotesBtn").addEventListener("click", () => { editNotesModal.classList.add("hidden"); editingNotesJobKey = null; });
+editNotesModal.addEventListener("click", (e) => { if(e.target === editNotesModal){ editNotesModal.classList.add("hidden"); editingNotesJobKey = null; } });
+
+document.getElementById("saveNotesBtn").addEventListener("click", async () => {
+  if(!editingNotesJobKey) return;
+  const notes = notesTextarea.value;
+  let job = state.active.find(j => j.key === editingNotesJobKey) || state.delisted.find(j => j.key === editingNotesJobKey);
+  if(job){
+    job.notes = notes;
+    try {
+      await saveState();
+      editNotesModal.classList.add("hidden");
+      editingNotesJobKey = null;
+      invalidateCache();
+      render();
+      showToast("Notes saved");
+    } catch(err){ showToast("Failed to save: " + err.message, true); }
+  }
+});
+
+(async () => {
+  try {
+    initCompanyFilter();
+    renderLoading();
+    await loadState();
+    const allSources = getAllSources();
+    const initialResults = allSources.map(s => {
+      const stats = state.sourceStats[s.company];
+      return stats ? {company:s.company, status:"ok", count:stats.filteredCount} : {company:s.company, status:"running", count:0};
+    });
+    renderSourceStrip(initialResults);
+    render();
+    const isStale = !state.lastChecked || (Date.now() - state.lastChecked) > CONFIG.AUTO_RUN_THRESHOLD_MS;
+    if(isStale){ await runCheck(); }
+    else { showToast("Loaded cached data. Click 'Run Check' to refresh."); }
+  } catch(error){
+    console.error(error);
+    const root = document.getElementById("jobList");
+    root.replaceChildren();
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = `Could not initialize: ${error.message || error}`;
+    root.appendChild(empty);
+    showToast("Init failed: " + error.message, true);
+  }
+})();
+</script>
+</body>
+</html>
